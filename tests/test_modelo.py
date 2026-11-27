@@ -1,6 +1,6 @@
-"""Verificación del modelo (sección "Verificación" de SPEC_SIMULACION.md).
+"""Verificación del modelo.
 
-Ejecutar desde la carpeta simulacion:  python -m unittest -v
+Ejecutar desde la raíz del repositorio:  python -m unittest -v
 """
 import math
 import random

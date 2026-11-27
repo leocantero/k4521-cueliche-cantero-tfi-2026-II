@@ -105,7 +105,6 @@ depende de la pantalla (`tablero/`).
 .
 ├── main.py                  abre el tablero
 ├── SIMULACION.md            este documento
-├── SPEC_SIMULACION.md       especificación del refactor
 ├── autoescalado/
 │   ├── modelo/              matemática, sin interfaz gráfica
 │   │   ├── constantes.py    IM, Ts, tipos de tráfico, factor de falla

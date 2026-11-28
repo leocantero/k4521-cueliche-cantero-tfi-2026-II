@@ -12,19 +12,28 @@ from .formato import fmt
 # Gráficos obligatorios. Series: (clave del historial, color, estilo, leyenda).
 # estilo: "linea" | "escalon" | "punteada".
 # escala: ("fija", min, max, paso) | ("simetrica",) | ("desde_cero", entero) | ("auto", entero)
-GRAFICO_CPU = {
-    "titulo": "Uso de CPU por instancia [% de CPU] — Valor de referencia r, "
-              "Respuesta y(k) y Medición b(k)",
+#         | ("ajustada", min_semi_rango): se ajusta sólo a las series (no a las referencias)
+#           para que se vea la distancia entre la medición y el valor de referencia.
+GRAFICO_MEDICION = {
+    "titulo": "Medición b(k) y Valor de referencia r [% de CPU]",
     "series": [
         ("r", "#475569", "punteada", "Valor de referencia r (set point)"),
-        ("y", "#16a34a", "linea", "Respuesta y(k): CPU real"),
         ("b", "#7c3aed", "linea", "Medición b(k): CPU medida por CloudWatch"),
     ],
     "referencias": ["rho_max"],
-    "escala": ("fija", 0, 100, 20),
+    "escala": ("ajustada", 1.0),
+    "unidad": "%",
+}
+GRAFICO_RESPUESTA = {
+    "titulo": "Respuesta y(k): CPU real [% de CPU]",
+    "series": [("y", "#16a34a", "linea", "Respuesta y(k): CPU real")],
+    "referencias": [],
+    "escala": ("ajustada", 1.0),
     "unidad": "%",
 }
 GRAFICOS = [
+    GRAFICO_MEDICION,
+    GRAFICO_RESPUESTA,
     {
         "titulo": "Señal de error e(k) = b(k) − r [% de CPU]",
         "series": [("e", ROJO, "linea", "Error e(k): CPU medida menos referencia")],
@@ -78,9 +87,8 @@ def dibujar(c, sim, ventana):
     sep = 6
     pw = (ancho - 3 * sep) / 2
     ph = (alto - 4 * sep) / 3
-    _dibujar_panel(c, sim, rango, sep, sep, ancho - 2 * sep, ph, GRAFICO_CPU)
     for idx, g in enumerate(GRAFICOS):
-        col, fila = idx % 2, 1 + idx // 2
+        col, fila = idx % 2, idx // 2
         _dibujar_panel(c, sim, rango, sep + col * (pw + sep), sep + fila * (ph + sep), pw, ph, g)
 
 def _referencias(sim, nombres):
@@ -133,7 +141,8 @@ def _dibujar_panel(c, sim, rango, x, y, w, h, g):
 
     # Escala Y con valores redondos
     valores = [v for clave, _, _, _ in g["series"] for v in hist[clave][i0:i1] if v is not None]
-    valores += [v for v, _, _ in referencias if v is not None]
+    if g["escala"][0] != "ajustada":
+        valores += [v for v, _, _ in referencias if v is not None]
     lo, hi, paso = _escala(valores, g["escala"])
     dif = hi - lo
 
@@ -165,7 +174,15 @@ def _dibujar_panel(c, sim, rango, x, y, w, h, g):
     for v, color, _ in referencias:
         if v is None:
             continue
-        c.create_line(izq, py(v), der, py(v), fill=color, dash=(3, 3))
+        if lo <= v <= hi:
+            c.create_line(izq, py(v), der, py(v), fill=color, dash=(3, 3))
+        else:   # fuera de la escala ajustada: flecha en el borde hacia donde está
+            arriba = v > hi
+            yy = arr + 2 if arriba else aba - 2
+            c.create_line(izq, yy, der, yy, fill=color, dash=(1, 4))
+            c.create_text(der - 4, yy + (2 if arriba else -2), anchor=tk.NE if arriba else tk.SE,
+                          text=f"{'▲' if arriba else '▼'} {fmt(v, 1)} {g['unidad']} (fuera de escala)",
+                          fill=color, font=(FUENTE, 8))
 
     ks = hist["k"][i0:i1]
     for clave, color, estilo, _ in g["series"]:
@@ -207,7 +224,7 @@ def _escala(valores, tipo, marcas=4):
             hi = max(hi, math.ceil(max(valores) / paso) * paso)
             lo = min(lo, math.floor(min(valores) / paso) * paso)
         return lo, hi, paso
-    entero = len(tipo) > 1 and tipo[1]
+    entero = tipo[0] in ("auto", "desde_cero") and len(tipo) > 1 and tipo[1]
     if not valores:
         valores = [0.0, 1.0]
     vmin, vmax = min(valores), max(valores)
@@ -216,6 +233,12 @@ def _escala(valores, tipo, marcas=4):
         paso = _paso_redondo(2 * m / marcas)
         hi = math.ceil(m / paso) * paso
         return -hi, hi, paso
+    if tipo[0] == "ajustada":
+        # margen del 10 % y un semi-rango mínimo para no amplificar diferencias ínfimas
+        centro, semi = (vmin + vmax) / 2, max((vmax - vmin) / 2 * 1.1, tipo[1])
+        vmin, vmax = centro - semi, centro + semi
+        if min(valores) >= 0:
+            vmin = max(vmin, 0.0)
     if tipo[0] == "desde_cero":
         vmin = min(vmin, 0.0)
     if vmax - vmin < 1e-9:

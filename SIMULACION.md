@@ -63,13 +63,14 @@ Si el tiempo de servicio hace imposible cumplir el objetivo (S ≥ t / ln(1/(1�
 
 **Gráficos.** Todos comparten el eje x, en minutos. Desde que se declara la falla, todos
 quedan sombreados en rojo.
-1. **Uso de CPU por instancia [% de CPU]:** valor de referencia r, respuesta y(k) y
-   medición b(k), con una línea en el uso máximo para cumplir p (ρmax). Reúne los paneles
-   1, 4 y 5 de la consigna.
-2. **Señal de error e(k) = b(k) − r [% de CPU].**
-3. **Salida del controlador [instancias]:** u(k) sin redondear y Np(k) truncada.
-4. **Perturbación d(k) = C(k) [solicitudes/min].**
-5. **Solicitudes atendidas a tiempo (TPS) y rechazadas (TPR) [solicitudes/min].**
+1. **Medición b(k) y valor de referencia r [% de CPU]**, con una línea en el uso máximo
+   para cumplir p (ρmax). La escala se ajusta a r y b(k) (no a ρmax) para que se vea la
+   distancia entre ambos; si ρmax queda fuera, se marca en el borde con su valor.
+2. **Respuesta y(k): CPU real [% de CPU]**, con escala ajustada a la señal.
+3. **Señal de error e(k) = b(k) − r [% de CPU].**
+4. **Salida del controlador [instancias]:** u(k) sin redondear y Np(k) truncada.
+5. **Perturbación d(k) = C(k) [solicitudes/min].**
+6. **Solicitudes atendidas a tiempo (TPS) y rechazadas (TPR) [solicitudes/min].**
 
 **Registro de eventos (pie).** Lista los cambios de parámetros, las perturbaciones, los
 encendidos y las bajas de instancias, y la declaración de falla.
@@ -263,8 +264,8 @@ Todos están marcados `SUPUESTO` en el código.
 
 ## Observaciones para el entregable
 
-- **Gráficos.** La consigna pide los seis paneles por separado. En el tablero, r, y(k) y
-  b(k) se reúnen en el panel "Uso de CPU por instancia" y el espacio libre se usa para las
+- **Gráficos.** La consigna pide los seis paneles por separado. En el tablero, r y b(k) se
+  reúnen en un panel (junto con ρmax) e y(k) va en otro; el espacio libre se usa para las
   solicitudes atendidas y rechazadas.
 - **Discrepancia en PCS con S = 150 ms.** PCS(rho = 0,5; S = 150 ms; t = 1 s) =
   1 − exp(−0,5/0,15) ≈ **0,964**. El entregable indica 92 %. El código usa la fórmula de 8.2
